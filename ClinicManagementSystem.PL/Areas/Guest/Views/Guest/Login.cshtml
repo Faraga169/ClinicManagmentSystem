@@ -1,0 +1,66 @@
+﻿@model LoginViewModel
+
+@{
+	ViewData["Title"] = "Login";
+}
+
+<div class="text-center mb-8">
+	<div class="mx-auto h-12 w-12 text-blue-600 animate-pulse">
+		<svg xmlns="http://www.w3.org/2000/svg" class="lucide lucide-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+			<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+		</svg>
+	</div>
+	<h2 class="mt-6 text-3xl font-extrabold text-gray-900">Medical Professional Sign In</h2>
+	<p class="mt-2 text-sm text-gray-600">Join our healthcare platform today</p>
+</div>
+
+<div class="bg-white /90 backdrop-blur-sm py-8 px-4 shadow-xl rounded-lg sm:px-10">
+		<div asp-validation-summary="All" class="mb-2 text-red-200"></div>
+	<form asp-action="Login" method="post" class="space-y-6">
+
+		<div>
+			<label asp-for="FullName" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="mail" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input placeholder="Enter your UserName"  asp-for="FullName" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="FullName"></span>
+		</div>
+
+		<div>
+			<label  asp-for="Password" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input placeholder="Enter your Password" type="password" asp-for="Password" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="Password"></span>
+		</div>
+		<div class="wthree-text">
+			<label class="inline-flex items-center text-gray-700">
+				<input asp-for="RememberMe" type="checkbox" class="form-checkbox h-5 w-5 text-indigo-600 border-gray-300 rounded-md focus:ring-indigo-500" />
+				<span class="ml-2 text-sm">Remember Me</span>
+			</label>
+			<div class="clear"></div>
+		</div>
+
+		<div>
+			<button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md shadow-sm">
+				Sign In
+			</button>
+		</div>
+		</form>
+	<p class="text-sm text-gray-600 pt-3">
+		Do not have an account?
+		<a asp-action="SignUp" class="text-indigo-600 hover:text-indigo-800 font-medium">Register Now!</a>
+	</p>
+
+	</div>
+
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial.cshtml" />
+}

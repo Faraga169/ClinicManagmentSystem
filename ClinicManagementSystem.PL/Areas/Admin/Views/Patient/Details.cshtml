@@ -1,0 +1,107 @@
+﻿@model GetPatientDetailsDTO
+
+@{
+    ViewData["Title"] = "Admin - Patient Profile";
+}
+
+
+<div class="container mt-5">
+    <div class="card shadow border-0 col-md-7 mx-auto rounded-3 overflow-hidden">
+        
+        <div class="card-header bg-gradient bg-secondary text-white py-4 ps-4 border-bottom border-warning border-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-white text-secondary rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 60px; height: 60px;">
+                    <i class="bi bi-person-bounding-box fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="mb-0 fw-bold">@Model.FullName</h3>
+                    <p class="mb-0 text-white-50 small">
+                        <i class="bi bi-fingerprint me-1"></i> Global Account ID: <span class="badge bg-dark">#PT-@Model.Id.ToString("D4")</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-body p-4 bg-light-50">
+            <h5 class="text-secondary fw-bold mb-3 pb-2 border-bottom"><i class="bi bi-shield-check-fill text-primary me-1"></i> Account & Identity Info</h5>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-12">
+                    <div class="p-3 bg-white rounded-3 border shadow-sm">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Linked Security User ID (Identity)</label>
+                        <code class="text-break text-dark bg-light px-2 py-1 rounded border d-block small">
+                            @(Model.UserId ?? "No Identity User Linked")
+                        </code>
+                    </div>
+                </div>
+
+              
+            </div>
+
+            <h5 class="text-secondary fw-bold mb-3 pb-2 border-bottom"><i class="bi bi-heart-pulse-fill text-danger me-1"></i> Medical Record Details</h5>
+            
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="p-3 bg-white rounded-3 border shadow-sm h-100">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Contact Number</label>
+                        <strong class="text-dark fs-6 d-block mt-1">
+                            <i class="bi bi-telephone-fill me-2 text-success"></i> @(Model.PhoneNumber ?? "Not Provided")
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="p-3 bg-white rounded-3 border shadow-sm h-100">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Gender Identity</label>
+                        <div class="mt-1">
+                            @if (Model.Gender.ToString() == "Male")
+                            {
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fs-6 rounded-pill">
+                                    <i class="bi bi-gender-male me-1"></i> Male
+                                </span>
+                            }
+                            else if (Model.Gender.ToString() == "Female")
+                            {
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fs-6 rounded-pill">
+                                    <i class="bi bi-gender-female me-1"></i> Female
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-muted border px-3 py-2 fs-6 rounded-pill">
+                                    <i class="bi bi-question-circle me-1"></i> Not Set
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="p-3 bg-white rounded-3 border shadow-sm">
+                        <label class="text-muted small fw-bold text-uppercase d-block mb-1">Date of Birth & Age Reference</label>
+                        <strong class="text-dark fs-6 d-block mt-1">
+                            <i class="bi bi-cake2-fill me-2 text-warning"></i> 
+                            @(Model.DateofBirth.ToString("MMMM dd, yyyy") ?? "Not Provided")
+                        </strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center border-top pt-4 mt-4">
+                <a asp-action="Index" class="btn btn-light border btn-md px-4 rounded-2 fw-medium text-secondary">
+                    <i class="bi bi-arrow-left-short fs-5 align-middle"></i> Control Panel
+                </a>
+                
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-md px-4 shadow-sm fw-semibold text-dark">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Patient Profile
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    body { background-color: #f4f6f9; }
+    .bg-light-50 { background-color: #fcfcfd; }
+</style>

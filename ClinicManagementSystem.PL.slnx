@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+  </Folder>
+  <Project Path="ClinicManagementSystem.BLL/ClinicManagementSystem.BLL.csproj" />
+  <Project Path="ClinicManagementSystem.DAL/ClinicManagementSystem.DAL.csproj" />
+  <Project Path="ClinicManagementSystem.PL/ClinicManagementSystem.PL.csproj" />
+</Solution>

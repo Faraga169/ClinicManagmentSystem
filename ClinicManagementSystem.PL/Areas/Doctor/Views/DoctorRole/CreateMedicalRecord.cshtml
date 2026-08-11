@@ -1,0 +1,62 @@
+﻿@model GetMedicalRecordDetailsDTO
+@{
+    ViewData["Title"] = "Create Medical Record";
+}
+
+<div class="container-fluid">
+    <div class="row g-4">
+        
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+                <h5 class="fw-bold text-primary mb-4"><i class="bi bi-person-badge"></i> Patient Details</h5>
+                
+                <div class="mb-4">
+                    <label class="text-muted d-block">Patient Name</label>
+                    <h6 class="fw-bold">@ViewBag.PatientName</h6>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="text-muted d-block">Reason for Visit</label>
+                    <div class="bg-light p-3 rounded-3 border">
+                        <p class="mb-0 text-dark">@ViewBag.ReasonForVisit</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 p-4 pb-0">
+                    <h5 class="fw-bold mb-0">Medical Findings</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="CreateMedicalRecord" >
+                        <input type="hidden" asp-for="AppointmentId" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Diagnosis</label>
+                            <textarea asp-for="Diagnosis" class="form-control" rows="3" placeholder="Enter clinical diagnosis..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Prescription</label>
+                            <textarea asp-for="Prescription" class="form-control" rows="3" placeholder="Enter medications..."></textarea>
+                        </div>
+
+                       
+
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-success rounded-pill px-4 py-2">
+                                <i class="bi bi-check-circle me-1"></i> Save Record & Complete Session
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,121 @@
+﻿@model IEnumerable<GetDoctorDetailsDTO>
+
+@{
+    ViewData["Title"] = "Doctors List";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary fw-bold"><i class="bi bi-person-badge"></i> Doctors Management</h2>
+        <a asp-action="Create" class="btn btn-success px-4 shadow-sm">
+            <i class="bi bi-plus-circle"></i> Add New Doctor
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-4">Image</th>
+                        <th>Full Name</th>
+                        <th>Specialization</th>
+                        <th>Fees (EGP)</th>
+                        <th>Available Days</th>
+                        <th>Shift Hours</th>
+                        <th class="text-center" style="width: 200px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var doctor in Model)
+                        {
+                            <tr>
+
+                                <td class="ps-4 align-middle">
+                                    @if (!string.IsNullOrEmpty(doctor.ImageUrl))
+                                    {
+                                        <img src="~/files/Images/@doctor.ImageUrl"
+                                             class="rounded-circle shadow-sm"
+                                             style="width: 45px; height: 45px; object-fit: cover;"
+                                             alt="@doctor.FullName" />
+                                    }
+                                    else
+                                    {
+                                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center"
+                                             style="width: 45px; height: 45px;">
+                                            <i class="bi bi-person text-secondary"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="ps-4 align-middle fw-semibold text-secondary">
+                                    Dr. @doctor.FullName
+                                </td>
+                                <td class="align-middle">
+                                    <span class="badge bg-info text-dark px-2 py-1">@doctor.Specialty</span>
+                                </td>
+                                <td class="align-middle fw-bold text-success">
+                                    @doctor.Price
+                                </td>
+                                <td class="align-middle">
+                                    @if (doctor.AvaliableDays != null && doctor.AvaliableDays.Any())
+                                    {
+                                        foreach (var day in doctor.AvaliableDays)
+                                        {
+                                            var dayname = (AvaliableDays)day;
+                                            <span class="badge bg-light text-primary border me-1 small">@dayname</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Not Set</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-muted small">
+                                    <i class="bi bi-clock"></i> @doctor.StartHour.ToString(@"hh\:mm") - @doctor.EndHour.ToString(@"hh\:mm")
+                                </td>
+                                <td class="text-center align-middle">
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Details" asp-route-id="@doctor.Id" class="btn btn-sm btn-outline-info px-2">
+                                            <i class="bi bi-eye"></i> Details
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@doctor.Id" class="btn btn-sm btn-outline-primary px-3">
+                                            <i class="bi bi-pencil-square"></i> Edit
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@doctor.Id" class="btn btn-sm btn-outline-danger px-3">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </a>
+                                    </div>
+                                </td> 
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                <i class="bi bi-folder-x display-4 d-block mb-2"></i>
+                                No doctors registered in the system yet.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

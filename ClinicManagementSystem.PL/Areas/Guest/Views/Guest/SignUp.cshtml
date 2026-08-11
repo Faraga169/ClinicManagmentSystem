@@ -1,0 +1,120 @@
+﻿
+@model SignUpViewModel
+
+@{
+	ViewData["Title"] = "Register";
+}
+
+<div class="text-center mb-8">
+	<div class="mx-auto h-12 w-12 text-blue-600 animate-pulse">
+		<svg xmlns="http://www.w3.org/2000/svg" class="lucide lucide-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+			<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+		</svg>
+	</div>
+	<h2 class="mt-6 text-3xl font-extrabold text-gray-900">Medical Professional Sign Up</h2>
+	<p class="mt-2 text-sm text-gray-600">Join our healthcare platform today</p>
+</div>
+
+<div class="bg-white/90 backdrop-blur-sm py-8 px-4 shadow-xl rounded-lg sm:px-10">
+		<div asp-validation-summary="All" class="mb-2 text-danger"></div>
+	<form asp-action="SignUp" method="post" class="space-y-6" >
+		<!-- Input fields below -->
+		<div>
+			<label asp-for="FullName" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="user" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input type="text" asp-for="FullName" placeholder="Enter Your First Name" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="FullName"></span>
+		</div>
+
+		<div>
+			<label asp-for="PhoneNumber" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="phone" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input type="tel" placeholder="Enter your PhoneNumber" asp-for="PhoneNumber" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="PhoneNumber"></span>
+		</div>
+
+		<div>
+			<label asp-for="Gender" class="text-lg font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<select asp-for="Gender" asp-items="@Html.GetEnumSelectList<Gender>()"
+						class="block w-full pl-3 pr-10 py-2 text-gray-900 border border-gray-300 rounded-md shadow-sm sm:text-sm focus:ring-indigo-500 focus:border-indigo-500">
+				
+				</select>
+			</div>
+		
+		</div>
+
+		<div>
+			<label asp-for="DateofBirth" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="calendar" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input asp-for="DateofBirth" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="DateofBirth"></span>
+		</div>
+		<div>
+			<label asp-for="Password" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input type="password" placeholder="Enter Your Password" asp-for="Password" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="Password"></span>
+		</div>
+
+
+
+
+		<div>
+			<label asp-for="ConfirmPassword" class="block text-sm font-medium text-gray-700"></label>
+			<div class="mt-1 relative">
+				<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>
+				</div>
+				<input placeholder="Confirm Your Password" type="password" asp-for="ConfirmPassword" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm sm:text-sm" />
+			</div>
+			<span class="text-red-500" asp-validation-for="ConfirmPassword"></span>
+		</div>
+
+
+		<div>
+			<button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md shadow-sm">
+				Sign Up
+			</button>
+		</div>
+		</form>
+	<div class="relative mt-6">
+		<div class="absolute inset-0 flex items-center">
+			<div class="mt-6">
+				<div class="w-full border-t border-gray-300"></div>
+			</div>
+		</div>
+		<div class="relative flex justify-center text-sm">
+			<span class="px-2 bg-white text-gray-500">
+				Already have an account?
+			</span>
+		</div>
+	</div>
+
+	<div class="mt-6">
+		<button type="button"
+				class="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200">
+			<a asp-action="Login">Sign In</a>
+		</button>
+	</div>
+	</div>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial.cshtml" />
+}

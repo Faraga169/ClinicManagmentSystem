@@ -1,0 +1,69 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-light">
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom shadow-sm mb-4">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold text-primary" asp-area="Admin" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-hospital"></i> Clinic Admin
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                
+                <div class="navbar-collapse collapse">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="Doctor" asp-action="Index"><i class="bi bi-person-badge"></i> Doctors</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="Patient" asp-action="Index"><i class="bi bi-people"></i> Patients</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="Appointment" asp-action="Index"><i class="bi bi-calendar-event"></i> Appointments</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="MedicalRecord" asp-action="Index"><i class="bi bi-file-earmark-medical"></i> Records</a></li>
+                    </ul>
+
+                    <ul class="navbar-nav">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle fw-bold" href="#" id="userDropdown" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle"></i> Admin
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                  
+                                    <a asp-area="Guest" asp-controller="Guest" asp-action="Logout" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right"></i> Log out
+                                        </a>
+                                  
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid px-4">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer text-muted py-3 mt-5 bg-white border-top">
+        <div class="container text-center">
+            &copy; 2026 - Clinic Management System - Admin Portal
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Doctor Dashboard</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ClinicManagementSystem.PL.styles.css" asp-append-version="true" />
+    
+    <style>
+        .wrapper { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: #f8f9fa; border-right: 1px solid #dee2e6; }
+        .nav-link { color: #333; font-weight: 500; border-radius: 0; padding: 12px 20px; }
+        .nav-link:hover, .nav-link.active { background: #e9ecef; color: #0d6efd; }
+        .main-content { flex: 1; padding: 20px; background: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <nav class="sidebar py-4">
+            <div class="px-4 mb-4">
+                <h5 class="fw-bold text-primary">Doctor Portal</h5>
+            </div>
+            <ul class="nav nav-pills flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="Doctor" asp-controller="DoctorRole" asp-action="Dashboard">
+                        <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="Doctor" asp-controller="DoctorRole" asp-action="Appointments">
+                        <i class="bi bi-calendar-check me-2"></i> Appointments
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="Doctor" asp-controller="DoctorRole" asp-action="MedicalRecords">
+                        <i class="bi bi-file-earmark-medical me-2"></i> Medical Records
+                    </a>
+                </li>
+                
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <header class="mb-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
+                <h4 class="m-0">@ViewData["Title"]</h4>
+                <div class="dropdown">
+                    <a href="#" class="text-dark text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> Dr. @User.Identity?.Name
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><hr class="dropdown-divider"></li>
+                            <a asp-area="Guest" asp-controller="Guest" asp-action="Logout" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right"></i> Log out
+                                        </a>
+                    </ul>
+                </div>
+            </header>
+            
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

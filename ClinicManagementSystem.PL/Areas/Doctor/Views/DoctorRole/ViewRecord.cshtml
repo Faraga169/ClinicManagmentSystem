@@ -1,0 +1,53 @@
+﻿@model  GetMedicalRecordDetailsDTO
+@{
+    ViewData["Title"] = "Medical Report";
+}
+
+<div class="container-fluid">
+    <div class="row g-4">
+        
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+                <h5 class="fw-bold text-primary mb-4"><i class="bi bi-person-badge"></i> Patient Details</h5>
+                <div class="mb-4">
+                    <label class="text-muted d-block">Patient Name</label>
+                    <h6 class="fw-bold">@ViewBag.PatientName</h6>
+                </div>
+                <div class="mb-4">
+                   
+                    <label class="text-muted d-block">Visit Reason</label>
+                    <p class="text-dark"> @ViewBag.ReasonForVisit</p>
+                </div>
+                <div class="mb-0">
+                    <label class="text-muted d-block">Visit Date</label>
+                    <p class="fw-bold">@ViewBag.VisitDate.ToString("dd MMM yyyy")</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 p-4 pb-0 d-flex justify-content-between">
+                    <h5 class="fw-bold text-dark mb-0">Medical Report</h5>
+                    <a asp-action="Appointments" class="btn btn-sm btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                    <button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> Print</button>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-muted border-bottom pb-2">Diagnosis</h6>
+                        <p class="fs-5">@Model.Diagnosis</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-muted border-bottom pb-2">Prescription</h6>
+                        <div class="p-3 bg-light rounded-3">
+                            <p class="mb-0 fs-5 text-primary">@Model.Prescription</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

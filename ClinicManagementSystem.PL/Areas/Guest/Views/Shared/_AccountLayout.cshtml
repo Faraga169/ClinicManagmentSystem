@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"]</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+
+
+    <style>
+        .medical-symbol {
+            position: absolute;
+            font-size: 2rem;
+            animation: float 15s ease-in-out infinite;
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        /* Corrected the keyframes syntax */
+        @@keyframes float {
+            0%
+
+        {
+            transform: translateY(0);
+        }
+
+        100% {
+            transform: translateY(-100vh);
+        }
+
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-blue-100 relative min-h-screen py-12 px-4 sm:px-6 lg:px-8 overflow-y-auto">
+    <!-- main -->
+    <!-- Floating medical symbols -->
+    <div id="background-container" class="absolute inset-0 z-0">
+        <div class="medical-symbol left-1/4" style="top: 80%;">⚕</div>
+        <div class="medical-symbol left-1/2" style="top: 85%;">✚</div>
+        <div class="medical-symbol left-3/4" style="top: 90%;">🩺</div>
+    </div>
+
+    <!-- Sign-up Form -->
+    <div class="relative max-w-md w-full mx-auto z-10">
+        @RenderBody()
+    </div>
+    <!-- //main -->
+
+    <script src="~/Lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/Lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+    <!-- Lucide Icon Init -->
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+          lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+﻿@model GetAppointmentDetailsDTO
+
+@{
+    ViewData["Title"] = "Edit Appointment";
+}
+
+<div class="container mt-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white p-3">
+            <h4 class="mb-0"><i class="bi bi-pencil-square"></i> Edit Appointment</h4>
+        </div>
+        <form asp-action="Edit" method="post" class="p-4">
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="DoctorId" />
+            <input type="hidden" asp-for="PatientId" />
+            <input type="hidden" asp-for="ReasonForVisit" />
+            
+            <div class="mb-3">
+                <label asp-for="AppointmentDate" class="form-label fw-bold">Appointment Date</label>
+                <input asp-for="AppointmentDate" class="form-control" type="date" />
+                <span asp-validation-for="AppointmentDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AppointmentStatus" class="form-label fw-bold">Status</label>
+                <select asp-for="AppointmentStatus" class="form-select" asp-items="@Html.GetEnumSelectList<ClinicManagementSystem.DAL.presistence.models.Status>()">
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-success"><i class="bi bi-save"></i> Save Changes</button>
+            <a asp-action="Index" class="btn btn-light">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial.cshtml"/>
+}
