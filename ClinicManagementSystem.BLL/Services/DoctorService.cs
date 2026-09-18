@@ -307,43 +307,64 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Valid doctor ID is required.", nameof(entity.Id));
             }
 
-            var DoctorDTO = mapper.Map<GetDoctorDetailsDTO, Doctor>(entity);
-
-            if (string.IsNullOrEmpty(DoctorDTO.UserId))
+            if (string.IsNullOrEmpty(entity.UserId))
             {
-                throw new ArgumentException("Doctor user ID is required for deletion.", nameof(DoctorDTO.UserId));
+                throw new ArgumentException("Doctor user ID is required for deletion.", nameof(entity.UserId));
             }
 
-            unitOfWork.Repository<int, Doctor>().Delete(DoctorDTO);
-
-            if (!string.IsNullOrEmpty(entity.ImageUrl))
+            try
             {
-                var filepath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\files\\Images", entity.ImageUrl);
-                try
-                {
-                    attachmentService.Delete(filepath);
-                }
-                catch (Exception ex)
-                {
-                    // Log the error but don't fail the doctor deletion
-                    Console.WriteLine($"Warning: Failed to delete image file: {ex.Message}");
-                }
-            }
+                var DoctorDTO = mapper.Map<GetDoctorDetailsDTO, Doctor>(entity);
 
-            if (!string.IsNullOrEmpty(DoctorDTO.UserId))
-            {
-                var user = await userManager.FindByIdAsync(DoctorDTO.UserId);
-                if (user != null)
+                // Delete image file BEFORE deleting doctor record
+                if (!string.IsNullOrEmpty(entity.ImageUrl) && entity.ImageUrl != "default-doctor.png")
                 {
-                    var result = await userManager.DeleteAsync(user);
-                    if (!result.Succeeded)
+                    var filepath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\files\\Images", entity.ImageUrl);
+                    try
                     {
-                        var error = string.Join(", ", result.Errors.Select(e => e.Description));
-                        throw new InvalidOperationException($"Failed to delete the associated identity user account: {error}");
+                        if (File.Exists(filepath))
+                        {
+                            attachmentService.Delete(filepath);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log the error but don't fail the doctor deletion
+                        Console.WriteLine($"Warning: Failed to delete image file: {ex.Message}");
+                    }
+                }
+
+                // Delete doctor record from database
+                unitOfWork.Repository<int, Doctor>().Delete(DoctorDTO);
+                await unitOfWork.CompleteAsync();
+
+                // Delete associated Identity user account AFTER successful database commit
+                if (!string.IsNullOrEmpty(entity.UserId))
+                {
+                    var user = await userManager.FindByIdAsync(entity.UserId);
+                    if (user != null)
+                    {
+                        var result = await userManager.DeleteAsync(user);
+                        if (!result.Succeeded)
+                        {
+                            var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                            throw new InvalidOperationException($"Failed to delete the associated identity user account: {error}");
+                        }
                     }
                 }
             }
-            await unitOfWork.CompleteAsync();
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while deleting doctor: {ex.Message}", ex);
+            }
         }
     }
 }

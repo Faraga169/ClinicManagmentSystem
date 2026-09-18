@@ -147,11 +147,11 @@ namespace ClinicManagementSystem.PL.Areas.Patient.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(int id, string ReasonForVisit)
+        public async Task<IActionResult> Create(int Id, string ReasonForVisit)
         {
             try
             {
-                var doctor = await doctorService.GetEntityByIdAsync(id);
+                var doctor = await doctorService.GetEntityByIdAsync(Id);
                 if (doctor == null) return NotFound();
 
                 var userId = userManager.GetUserId(User);
@@ -165,9 +165,9 @@ namespace ClinicManagementSystem.PL.Areas.Patient.Controllers
 
                 var appointmentDTO = new CreateAppointmentDTO
                 {
-                    AppointmentDate = DateTime.Now,
+                    AppointmentDate = DateTime.UtcNow.AddDays(1),
                     AppointmentStatus = Status.Pending,
-                    DoctorId = id,
+                    DoctorId = Id,
                     PatientId = patient.Id,
                     ReasonForVisit = ReasonForVisit
                 };

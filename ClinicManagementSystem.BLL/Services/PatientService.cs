@@ -122,24 +122,55 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Phone number is required.", nameof(entity.PhoneNumber));
             }
 
-            var user = await userManager.FindByIdAsync(entity.UserId);
-            if (user == null)
-                throw new KeyNotFoundException("Associated user not found.");
-
-            user.UserName = entity.FullName;
-            user.Email = entity.FullName.Replace(" ", "") + "@gmail.com";
-            user.PhoneNumber = entity.PhoneNumber;
-
-            var result = await userManager.UpdateAsync(user);
-            if (!result.Succeeded)
+            try
             {
-                var error = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new InvalidOperationException($"User Update failed: {error}");
-            }
+                var user = await userManager.FindByIdAsync(entity.UserId);
+                if (user == null)
+                    throw new KeyNotFoundException("Associated user not found.");
 
-            var PatientDTO = mapper.Map<EditPatientDTO, Patient>(entity);
-            unitOfWork.Repository<int, Patient>().Update(PatientDTO);
-            await unitOfWork.CompleteAsync();
+                user.UserName = entity.FullName;
+                user.Email = entity.FullName.Replace(" ", "") + "@gmail.com";
+                user.PhoneNumber = entity.PhoneNumber;
+
+                var result = await userManager.UpdateAsync(user);
+                if (!result.Succeeded)
+                {
+                    var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"User Update failed: {error}");
+                }
+
+                // If new password is provided, update it
+                if (!string.IsNullOrWhiteSpace(entity.NewPassword))
+                {
+                    var token = await userManager.GeneratePasswordResetTokenAsync(user);
+                    var passwordResult = await userManager.ResetPasswordAsync(user, token, entity.NewPassword);
+                    if (!passwordResult.Succeeded)
+                    {
+                        var error = string.Join(", ", passwordResult.Errors.Select(e => e.Description));
+                        throw new InvalidOperationException($"Password update failed: {error}");
+                    }
+                }
+
+                var PatientDTO = mapper.Map<EditPatientDTO, Patient>(entity);
+                unitOfWork.Repository<int, Patient>().Update(PatientDTO);
+                await unitOfWork.CompleteAsync();
+            }
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while updating patient: {ex.Message}", ex);
+            }
         }
 
         public async Task DeleteAsync(GetPatientDetailsDTO entity)
@@ -154,10 +185,45 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Valid patient ID is required.", nameof(entity.Id));
             }
 
-            var PatientDTO = mapper.Map<GetPatientDetailsDTO, Patient>(entity);
+            if (string.IsNullOrEmpty(entity.UserId))
+            {
+                throw new ArgumentException("Patient user ID is required for deletion.", nameof(entity.UserId));
+            }
 
-            unitOfWork.Repository<int, Patient>().Delete(PatientDTO);
-            await unitOfWork.CompleteAsync();
+            try
+            {
+                // Delete patient record first
+                var PatientDTO = mapper.Map<GetPatientDetailsDTO, Patient>(entity);
+                unitOfWork.Repository<int, Patient>().Delete(PatientDTO);
+                await unitOfWork.CompleteAsync();
+
+                // Delete associated Identity user account
+                if (!string.IsNullOrEmpty(entity.UserId))
+                {
+                    var user = await userManager.FindByIdAsync(entity.UserId);
+                    if (user != null)
+                    {
+                        var result = await userManager.DeleteAsync(user);
+                        if (!result.Succeeded)
+                        {
+                            var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                            throw new InvalidOperationException($"Failed to delete the associated identity user account: {error}");
+                        }
+                    }
+                }
+            }
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while deleting patient: {ex.Message}", ex);
+            }
         }
 
     }

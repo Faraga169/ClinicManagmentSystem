@@ -56,9 +56,9 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Valid doctor ID is required.", nameof(entity.DoctorId));
             }
 
-            if (entity.AppointmentDate < DateTime.Now)
+            if (entity.AppointmentDate <= DateTime.UtcNow.Date)
             {
-                throw new ArgumentException("Appointment date cannot be in the past.", nameof(entity.AppointmentDate));
+                throw new ArgumentException("Appointment date must be in the future.", nameof(entity.AppointmentDate));
             }
 
             var patientSpec = new AppointmentSpecification(entity.AppointmentDate, null, entity.PatientId);
@@ -97,17 +97,38 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Valid doctor ID is required.", nameof(entity.DoctorId));
             }
 
-            var AppointmentsSpecification = new AppointmentSpecification(entity.Id);
-            var existingAppointment = await unitOfWork.Repository<int, Appointment>().GetEntityByIdAsync(AppointmentsSpecification);
-
-            if (existingAppointment == null)
+            // Only validate date if it's being changed to a future date (not for status-only updates)
+            if (entity.AppointmentDate < DateTime.Now && entity.AppointmentStatus == Status.Pending)
             {
-                throw new KeyNotFoundException($"Appointment with ID {entity.Id} not found.");
+                throw new ArgumentException("Appointment date cannot be in the past for pending appointments.", nameof(entity.AppointmentDate));
             }
 
-            var AppointmentsDTO = mapper.Map<EditAppointmentDTO, Appointment>(entity);
-            unitOfWork.Repository<int, Appointment>().Update(AppointmentsDTO);
-            await unitOfWork.CompleteAsync();
+            try
+            {
+                var AppointmentsSpecification = new AppointmentSpecification(entity.Id);
+                var existingAppointment = await unitOfWork.Repository<int, Appointment>().GetEntityByIdAsync(AppointmentsSpecification);
+
+                if (existingAppointment == null)
+                {
+                    throw new KeyNotFoundException($"Appointment with ID {entity.Id} not found.");
+                }
+
+                var AppointmentsDTO = mapper.Map<EditAppointmentDTO, Appointment>(entity);
+                unitOfWork.Repository<int, Appointment>().Update(AppointmentsDTO);
+                await unitOfWork.CompleteAsync();
+            }
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while updating appointment: {ex.Message}", ex);
+            }
         }
 
         public async Task DeleteAsync(GetAppointmentDetailsDTO entity)
@@ -122,23 +143,47 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Valid appointment ID is required.", nameof(entity.Id));
             }
 
-            var AppointmentsSpecification = new AppointmentSpecification(entity.Id);
-            var existingAppointment = await unitOfWork.Repository<int, Appointment>().GetEntityByIdAsync(AppointmentsSpecification);
-
-            if (existingAppointment == null)
+            try
             {
-                throw new KeyNotFoundException("Appointment not found.");
-            }
+                var AppointmentsSpecification = new AppointmentSpecification(entity.Id);
+                var existingAppointment = await unitOfWork.Repository<int, Appointment>().GetEntityByIdAsync(AppointmentsSpecification);
 
-            if (existingAppointment.AppointmentStatus == Status.Approved)
+                if (existingAppointment == null)
+                {
+                    throw new KeyNotFoundException("Appointment not found.");
+                }
+
+                if (existingAppointment.AppointmentStatus == Status.Approved)
+                {
+                    throw new InvalidOperationException("Cannot delete an appointment that has already been accepted. Please cancel it instead.");
+                }
+
+                if (existingAppointment.AppointmentStatus == Status.Completed)
+                {
+                    throw new InvalidOperationException("Cannot delete a completed appointment.");
+                }
+
+                // Set status to Cancelled instead of hard delete for audit trail
+                existingAppointment.AppointmentStatus = Status.Cancelled;
+                unitOfWork.Repository<int, Appointment>().Update(existingAppointment);
+                await unitOfWork.CompleteAsync();
+            }
+            catch (ArgumentException)
             {
-                throw new InvalidOperationException("Cannot delete an appointment that has already been accepted.");
+                throw;
             }
-
-            existingAppointment.AppointmentStatus = Status.Cancelled;
-
-            unitOfWork.Repository<int, Appointment>().Update(existingAppointment);
-            await unitOfWork.CompleteAsync();
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while deleting appointment: {ex.Message}", ex);
+            }
         }
     }
 }

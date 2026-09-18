@@ -19,11 +19,14 @@ namespace ClinicManagementSystem.BLL.DTOS.PatientDTOS
         [PhoneVerify]
         public string PhoneNumber { get; set; } = null!;
 
-
         [DataType(DataType.Date)]
         public DateOnly DateofBirth { get; set; }
 
         public Gender Gender { get; set; }
+
+        [DataType(DataType.Password)]
+        [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$", ErrorMessage = "Password must be at least 6 characters long and contain at least one letter, one number, and one special character.")]
+        public string? NewPassword { get; set; }
 
         public string? UserId { get; set; }
     }

@@ -84,17 +84,32 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Prescription is required.", nameof(entity.Prescription));
             }
 
-            var MedicalSpecification = new MedicalSpecification(entity.Id);
-            var existingRecord = await unitOfWork.Repository<int, MedicalRecord>().GetEntityByIdAsync(MedicalSpecification);
-
-            if (existingRecord == null)
+            try
             {
-                throw new KeyNotFoundException($"Medical record with ID {entity.Id} not found.");
-            }
+                var MedicalSpecification = new MedicalSpecification(entity.Id);
+                var existingRecord = await unitOfWork.Repository<int, MedicalRecord>().GetEntityByIdAsync(MedicalSpecification);
 
-            var MedicalRecordDTO = mapper.Map<EditMedicalRecordDTO, MedicalRecord>(entity);
-            unitOfWork.Repository<int, MedicalRecord>().Update(MedicalRecordDTO);
-            await unitOfWork.CompleteAsync();
+                if (existingRecord == null)
+                {
+                    throw new KeyNotFoundException($"Medical record with ID {entity.Id} not found.");
+                }
+
+                var MedicalRecordDTO = mapper.Map<EditMedicalRecordDTO, MedicalRecord>(entity);
+                unitOfWork.Repository<int, MedicalRecord>().Update(MedicalRecordDTO);
+                await unitOfWork.CompleteAsync();
+            }
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while updating medical record: {ex.Message}", ex);
+            }
         }
 
         public async Task DeleteAsync(GetMedicalRecordDetailsDTO entity)
@@ -109,16 +124,31 @@ namespace ClinicManagementSystem.BLL.Services
                 throw new ArgumentException("Valid record ID is required.", nameof(entity.ID));
             }
 
-            var MedicalSpecification = new MedicalSpecification(entity.ID);
-            var existingRecord = await unitOfWork.Repository<int, MedicalRecord>().GetEntityByIdAsync(MedicalSpecification);
-
-            if (existingRecord == null)
+            try
             {
-                throw new KeyNotFoundException($"Medical record with ID {entity.ID} not found.");
-            }
+                var MedicalSpecification = new MedicalSpecification(entity.ID);
+                var existingRecord = await unitOfWork.Repository<int, MedicalRecord>().GetEntityByIdAsync(MedicalSpecification);
 
-            unitOfWork.Repository<int, MedicalRecord>().Delete(existingRecord);
-            await unitOfWork.CompleteAsync();
+                if (existingRecord == null)
+                {
+                    throw new KeyNotFoundException($"Medical record with ID {entity.ID} not found.");
+                }
+
+                unitOfWork.Repository<int, MedicalRecord>().Delete(existingRecord);
+                await unitOfWork.CompleteAsync();
+            }
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while deleting medical record: {ex.Message}", ex);
+            }
         }
     }
 }
