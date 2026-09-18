@@ -10,10 +10,12 @@ namespace ClinicManagementSystem.BLL.Services.Interfaces
     {
         public Task<IEnumerable<GetMedicalRecordDetailsDTO>> GetAllAsync();
 
-
-        public Task<GetMedicalRecordDetailsDTO> GetEntityByIdAsync(int id);
+        public Task<GetMedicalRecordDetailsDTO?> GetEntityByIdAsync(int id);
 
         public Task AddAsync(CreateMedicalRecordDTO entity);
 
+        public Task UpdateAsync(EditMedicalRecordDTO entity);
+
+        public Task DeleteAsync(GetMedicalRecordDetailsDTO entity);
     }
 }

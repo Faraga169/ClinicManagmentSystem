@@ -5,7 +5,6 @@ using ClinicManagementSystem.BLL.DTOS.PatientDTOS;
 using ClinicManagementSystem.BLL.Services.Interfaces;
 using ClinicManagementSystem.DAL.presistence.models;
 using ClinicManagementSystem.PL.Areas.Guest.ViewModel;
-using ClinicManagementSystem.PL.Areas.User.ViewModel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -27,70 +26,92 @@ namespace ClinicManagementSystem.PL.Areas.Guest.Controllers
         [HttpPost]
         public async Task<IActionResult> SignUp(SignUpViewModel userviewmodel)
         {
-            var email = userviewmodel.FullName + "@gmail.com";
-            var existingUser = await userManager.FindByEmailAsync(email);
-
-            
-            if (existingUser != null)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("", "This user name (or email) is already taken.");
-                return View(userviewmodel); 
+                return View(userviewmodel);
             }
 
-            if (ModelState.IsValid) {
+            try
+            {
+                // Validate required fields
+                if (string.IsNullOrWhiteSpace(userviewmodel.FullName))
+                {
+                    ModelState.AddModelError(nameof(userviewmodel.FullName), "Full Name is required");
+                    return View(userviewmodel);
+                }
+
+                if (string.IsNullOrWhiteSpace(userviewmodel.Password))
+                {
+                    ModelState.AddModelError(nameof(userviewmodel.Password), "Password is required");
+                    return View(userviewmodel);
+                }
+
+                if (string.IsNullOrWhiteSpace(userviewmodel.PhoneNumber))
+                {
+                    ModelState.AddModelError(nameof(userviewmodel.PhoneNumber), "Phone Number is required");
+                    return View(userviewmodel);
+                }
+
+                var email = userviewmodel.FullName.Trim() + "@gmail.com";
+                var existingUser = await userManager.FindByEmailAsync(email);
+
+                if (existingUser != null)
+                {
+                    ModelState.AddModelError("", "This user name (or email) is already taken.");
+                    return View(userviewmodel);
+                }
 
                 var user = new ClinicManagementSystem.DAL.presistence.models.User()
                 {
-                    FirstName = "No Name",
-                    LastName = "No Name",
-                    UserName = userviewmodel.FullName,
-                    PhoneNumber = userviewmodel.PhoneNumber,
+                    FirstName = userviewmodel.FullName.Trim(),
+                    LastName = userviewmodel.FullName.Trim(),
+                    UserName = userviewmodel.FullName.Trim(),
+                    PhoneNumber = userviewmodel.PhoneNumber.Trim(),
                     Gender = userviewmodel.Gender,
-                    Email = userviewmodel.FullName + "@gmail.com",
+                    Email = email,
                     RoleName = "Patient"
                 };
 
-                if (user is not null)
+                var userCreateResult = await userManager.CreateAsync(user, userviewmodel.Password.Trim());
+
+                if (!userCreateResult.Succeeded)
                 {
-
-                    var usersignup = await userManager.CreateAsync(user, userviewmodel.Password);
-
-                    if (!usersignup.Succeeded)
+                    foreach (var error in userCreateResult.Errors)
                     {
-
-                        foreach (var Error in usersignup.Errors)
-                        {
-
-                            ModelState.AddModelError("", Error.Description);
-                        }
-                        return View(userviewmodel);
+                        ModelState.AddModelError("", error.Description);
                     }
-                    var patientDTO = new CreatePatientDTO()
-                    {
-
-                        FullName = userviewmodel.FullName,
-                        PhoneNumber = userviewmodel.PhoneNumber,
-                        Gender = userviewmodel.Gender,
-                        DateofBirth = userviewmodel.DateofBirth,
-                        UserId = user.Id
-                    };
-                  
-                    if (!await roleManager.RoleExistsAsync("Patient"))
-                    {
-                        await roleManager.CreateAsync(new IdentityRole("Patient"));
-                    }
-                    await userManager.AddToRoleAsync(user, "Patient");
-                    await patientService.AddAsync(patientDTO);
-                    return RedirectToAction("Login");
+                    return View(userviewmodel);
                 }
 
-                ModelState.AddModelError("", "Data is invalid please try again!");
+                // Ensure Patient role exists
+                if (!await roleManager.RoleExistsAsync("Patient"))
+                {
+                    await roleManager.CreateAsync(new IdentityRole("Patient"));
+                }
+
+                // Add user to Patient role
+                await userManager.AddToRoleAsync(user, "Patient");
+
+                // Create patient record
+                var patientDTO = new CreatePatientDTO()
+                {
+                    FullName = userviewmodel.FullName,
+                    PhoneNumber = userviewmodel.PhoneNumber,
+                    Gender = userviewmodel.Gender,
+                    DateofBirth = userviewmodel.DateofBirth,
+                    UserId = user.Id
+                };
+
+                await patientService.AddAsync(patientDTO);
+
+                TempData["SuccessMessage"] = "Registration successful! Please login.";
+                return RedirectToAction("Login");
             }
-         
-
-           
-
-            return View(userviewmodel);
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", $"An error occurred: {ex.Message}");
+                return View(userviewmodel);
+            }
         }
 
 
@@ -103,56 +124,73 @@ namespace ClinicManagementSystem.PL.Areas.Guest.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(LoginViewModel loginViewModel)
         {
-            if (ModelState.IsValid) {
+            if (!ModelState.IsValid)
+            {
+                return View(loginViewModel);
+            }
 
-                var email = loginViewModel.FullName + "@gmail.com";
-                var userexist = await userManager.FindByEmailAsync(email);
-                if (userexist != null)
+            try
+            {
+                // Validate required fields
+                if (string.IsNullOrWhiteSpace(loginViewModel.FullName))
                 {
-
-                    var userpassword = await userManager.CheckPasswordAsync(userexist, loginViewModel.Password);
-                    if (userpassword)
-                    {
-
-                        var usersignin = await signInManager.PasswordSignInAsync(userexist, loginViewModel.Password, loginViewModel.RememberMe, false);
-                        if (usersignin.Succeeded)
-                        {
-                           
-                          
-                            var userRole = userexist.RoleName;
-                            TempData["SuccessMessage"] = "Login Successfully!";
-
-
-                            switch (userRole)
-                            {
-                                case "Admin":
-                                 
-                                    return RedirectToAction("Index", "Doctor", new { area = "Admin" });
-
-                                case "Patient":
-                                  
-                                    return RedirectToAction("MyAppointments", "Appointment", new { area = "Patient" });
-
-                                case "Doctor":
-                                  
-                                    return RedirectToAction("Dashboard", "DoctorRole", new { area = "Doctor" });
-
-                                default:
-                                    return View(loginViewModel);
-                            }
-
-                        }
-                        ModelState.AddModelError("", "Something went wrong!");
-                    }
-
-                    ModelState.AddModelError("", "User Password not exist in System Please Register!");
+                    ModelState.AddModelError(nameof(loginViewModel.FullName), "Username is required");
+                    return View(loginViewModel);
                 }
 
-                ModelState.AddModelError("", "User not exist in System Please Register!");
+                if (string.IsNullOrWhiteSpace(loginViewModel.Password))
+                {
+                    ModelState.AddModelError(nameof(loginViewModel.Password), "Password is required");
+                    return View(loginViewModel);
+                }
 
+                var email = loginViewModel.FullName.Trim() + "@gmail.com";
+                var userexist = await userManager.FindByEmailAsync(email);
+
+                if (userexist == null)
+                {
+                    ModelState.AddModelError("", "Invalid username or password. Please try again or register.");
+                    return View(loginViewModel);
+                }
+
+                var userpassword = await userManager.CheckPasswordAsync(userexist, loginViewModel.Password.Trim());
+                if (!userpassword)
+                {
+                    ModelState.AddModelError("", "Invalid username or password. Please try again.");
+                    return View(loginViewModel);
+                }
+
+                var usersignin = await signInManager.PasswordSignInAsync(userexist, loginViewModel.Password.Trim(), loginViewModel.RememberMe, false);
+                if (!usersignin.Succeeded)
+                {
+                    ModelState.AddModelError("", "Sign in failed. Please try again.");
+                    return View(loginViewModel);
+                }
+
+                TempData["SuccessMessage"] = "Login Successfully!";
+
+                // Get user roles to determine redirect
+                var userRoles = await userManager.GetRolesAsync(userexist);
+                var primaryRole = userRoles.FirstOrDefault() ?? userexist.RoleName ?? "Patient";
+
+                switch (primaryRole)
+                {
+                    case "Admin":
+                        return RedirectToAction("Index", "Doctor", new { area = "Admin" });
+
+                    case "Doctor":
+                        return RedirectToAction("Dashboard", "DoctorRole", new { area = "Doctor" });
+
+                    case "Patient":
+                    default:
+                        return RedirectToAction("MyAppointments", "Appointment", new { area = "Patient" });
+                }
             }
-           
-            return View(loginViewModel);
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", $"An error occurred during login: {ex.Message}");
+                return View(loginViewModel);
+            }
         }
 
         public IActionResult AccessDenied()

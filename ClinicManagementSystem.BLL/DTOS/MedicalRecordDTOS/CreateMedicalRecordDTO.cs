@@ -18,6 +18,7 @@ namespace ClinicManagementSystem.BLL.DTOS.MedicalRecordDTOS
         [DataType(DataType.DateTime)]
         public DateTime CreatedAt { get; set; }= DateTime.Now;
 
+        [Required(ErrorMessage = "Appointment is required")]
         public int AppointmentId { get; set; }
 
     }

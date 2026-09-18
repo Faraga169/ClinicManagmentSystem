@@ -24,50 +24,107 @@ namespace ClinicManagementSystem.BLL.Services
 
         public async Task<GetPatientDetailsDTO?> GetEntityByIdAsync(int id)
         {
+            if (id <= 0)
+            {
+                throw new ArgumentException("Valid patient ID is required.", nameof(id));
+            }
+
             var PatientWithAppointmentsSpecification = new PatientWithAppointmentsSpecification(id);
             var Patient = await unitOfWork.Repository<int, Patient>().GetEntityByIdAsync(PatientWithAppointmentsSpecification);
-            var PatientDTO = mapper.Map<Patient, GetPatientDetailsDTO>(Patient!);
+
+            if (Patient == null)
+            {
+                throw new KeyNotFoundException($"Patient with ID {id} was not found in the database!");
+            }
+
+            var PatientDTO = mapper.Map<Patient, GetPatientDetailsDTO>(Patient);
             return PatientDTO;
         }
         public async Task AddAsync(CreatePatientDTO entity)
         {
-            var User = new User()
+            if (entity == null)
             {
-                FirstName = "No Name",
-                LastName = "No Name",
-                UserName = entity.FullName,
-                Email = entity.FullName.Replace(" ", "") + "@gmail.com",
-                PasswordHash = entity.Password,
-                PhoneNumber=entity.PhoneNumber,
-                RoleName = "Patient"
-            };
-
-            var result = await userManager.CreateAsync(User, entity.Password);
-
-            if (!result.Succeeded)
-            {
-                var error = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new InvalidOperationException($"User creation failed: {error}");
+                throw new ArgumentNullException(nameof(entity), "Patient data cannot be null.");
             }
+
+            if (string.IsNullOrWhiteSpace(entity.FullName))
+            {
+                throw new ArgumentException("Patient full name is required.", nameof(entity.FullName));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.PhoneNumber))
+            {
+                throw new ArgumentException("Phone number is required.", nameof(entity.PhoneNumber));
+            }
+
+            // If UserId is provided (from Guest Sign-up), use it
+            // If UserId is null (from Admin create), create a new user
+            string userId = entity.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                // Admin is creating patient - need to create user account too
+                var User = new User()
+                {
+                    FirstName = entity.FullName,
+                    LastName = entity.FullName,
+                    UserName = entity.FullName.Replace(" ", ""),
+                    Email = entity.FullName.Replace(" ", "") + "@gmail.com",
+                    PhoneNumber = entity.PhoneNumber,
+                    RoleName = "Patient"
+                };
+
+                var result = await userManager.CreateAsync(User, entity.Password ?? "Patient@123");
+
+                if (!result.Succeeded)
+                {
+                    var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"User creation failed: {error}");
+                }
+
+                if (!await roleManager.RoleExistsAsync("Patient"))
+                {
+                    await roleManager.CreateAsync(new IdentityRole("Patient"));
+                }
+
+                await userManager.AddToRoleAsync(User, "Patient");
+                userId = User.Id;
+            }
+
+            // Create patient record with the user ID
             var PatientDTO = mapper.Map<CreatePatientDTO, Patient>(entity);
-            PatientDTO.UserId = User.Id;
-            if (!await roleManager.RoleExistsAsync("Patient"))
-            {
-                await roleManager.CreateAsync(new IdentityRole("Patient"));
-            }
-            await userManager.AddToRoleAsync(User, "Patient");
-            await unitOfWork.Repository<int,Patient>().AddAsync(PatientDTO);
-           await unitOfWork.CompleteAsync();
+            PatientDTO.UserId = userId;
 
+            await unitOfWork.Repository<int, Patient>().AddAsync(PatientDTO);
+            await unitOfWork.CompleteAsync();
         }
 
 
         public async Task UpdateAsync(EditPatientDTO entity)
         {
-            var user = await userManager.FindByIdAsync(entity.UserId!);
-            if (user == null)
-                throw new Exception("User not found");
+            if (entity == null)
+            {
+                throw new ArgumentNullException(nameof(entity), "Patient data cannot be null.");
+            }
 
+            if (string.IsNullOrWhiteSpace(entity.UserId))
+            {
+                throw new ArgumentException("User ID is required.", nameof(entity.UserId));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.FullName))
+            {
+                throw new ArgumentException("Patient full name is required.", nameof(entity.FullName));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.PhoneNumber))
+            {
+                throw new ArgumentException("Phone number is required.", nameof(entity.PhoneNumber));
+            }
+
+            var user = await userManager.FindByIdAsync(entity.UserId);
+            if (user == null)
+                throw new KeyNotFoundException("Associated user not found.");
 
             user.UserName = entity.FullName;
             user.Email = entity.FullName.Replace(" ", "") + "@gmail.com";
@@ -82,15 +139,25 @@ namespace ClinicManagementSystem.BLL.Services
 
             var PatientDTO = mapper.Map<EditPatientDTO, Patient>(entity);
             unitOfWork.Repository<int, Patient>().Update(PatientDTO);
-           await unitOfWork.CompleteAsync();
+            await unitOfWork.CompleteAsync();
         }
 
         public async Task DeleteAsync(GetPatientDetailsDTO entity)
         {
+            if (entity == null)
+            {
+                throw new ArgumentNullException(nameof(entity), "Patient data cannot be null.");
+            }
+
+            if (entity.Id <= 0)
+            {
+                throw new ArgumentException("Valid patient ID is required.", nameof(entity.Id));
+            }
+
             var PatientDTO = mapper.Map<GetPatientDetailsDTO, Patient>(entity);
-           
+
             unitOfWork.Repository<int, Patient>().Delete(PatientDTO);
-           await unitOfWork.CompleteAsync();
+            await unitOfWork.CompleteAsync();
         }
 
     }

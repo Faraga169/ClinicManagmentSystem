@@ -46,120 +46,290 @@ namespace ClinicManagementSystem.BLL.Services
 
         public async Task<GetDoctorDetailsDTO?> GetEntityByIdAsync(int id)
         {
+            if (id <= 0)
+            {
+                throw new ArgumentException("Valid doctor ID is required.", nameof(id));
+            }
+
             var DoctorWithAppointmentsSpecification = new DoctorWithAppointmentsSpecification(id);
             var Doctor = await unitOfWork.Repository<int, Doctor>().GetEntityByIdAsync(DoctorWithAppointmentsSpecification);
-            var DoctorDTO = mapper.Map<Doctor, GetDoctorDetailsDTO>(Doctor!);
-            if (DoctorDTO != null) {
 
-                if (Doctor is not null) {
-
-                    var dayNames = Doctor.AvaliableDays.Split(',').ToList();
-                    foreach(var day in dayNames) {
-
-                        var dayenum=(int)Enum.Parse(typeof(AvaliableDays),day);
-                        DoctorDTO.AvaliableDays.Add(dayenum);
-                    }
-                   
-                    return DoctorDTO;
-                }
-
-                return null!;
+            if (Doctor == null)
+            {
+                throw new KeyNotFoundException($"Doctor with ID {id} was not found in the database!");
             }
+
+            var DoctorDTO = mapper.Map<Doctor, GetDoctorDetailsDTO>(Doctor);
+
+            if (Doctor.AvaliableDays != null && !string.IsNullOrEmpty(Doctor.AvaliableDays))
+            {
+                var dayNames = Doctor.AvaliableDays.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+                foreach (var day in dayNames)
+                {
+                    if (Enum.TryParse<AvaliableDays>(day, out var dayEnum))
+                    {
+                        DoctorDTO.AvaliableDays.Add((int)dayEnum);
+                    }
+                }
+            }
+
             return DoctorDTO;
         }
 
     
         public async Task AddAsync(CreateDoctorDTO entity)
         {
-            var User = new User()
+            if (entity == null)
             {
-                FirstName="No Name",
-                LastName= "No Name",
-                UserName =entity.FullName,
-                Email=entity.FullName.Replace(" ","")+"@gmail.com",
-                PasswordHash=entity.Password,
-                RoleName="Doctor"
-            };
-           
-            var result = await userManager.CreateAsync(User, entity.Password);
-
-            if (!result.Succeeded)
-            {
-                var error = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new InvalidOperationException($"User creation failed: {error}");
+                throw new ArgumentNullException(nameof(entity), "Doctor data cannot be null.");
             }
 
-            var Doctor = mapper.Map<CreateDoctorDTO, Doctor>(entity);
-            Doctor.ImageUrl = attachmentService.Upload(entity.Image, "Images");
-
-            if (entity.AvaliableDays != null)
+            if (string.IsNullOrWhiteSpace(entity.FullName))
             {
-                var dayNames = entity.AvaliableDays.Select(dayStr =>
+                throw new ArgumentException("Doctor full name is required.", nameof(entity.FullName));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.Password))
+            {
+                throw new ArgumentException("Password is required.", nameof(entity.Password));
+            }
+
+            try
+            {
+                // Create user account
+                var User = new User()
                 {
-                    var day=int.Parse(dayStr);
+                    FirstName = "No Name",
+                    LastName = "No Name",
+                    UserName = entity.FullName.Replace(" ", ""),
+                    Email = entity.FullName.Replace(" ", "") + "@gmail.com",
+                    RoleName = "Doctor"
+                };
 
-                     return ((AvaliableDays)day).ToString();
-                });
+                var result = await userManager.CreateAsync(User, entity.Password);
 
-               Doctor.AvaliableDays = string.Join(",", dayNames);
-              
+                if (!result.Succeeded)
+                {
+                    var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"User creation failed: {error}");
+                }
+
+                // Ensure Doctor role exists
+                if (!await roleManager.RoleExistsAsync("Doctor"))
+                {
+                    var roleResult = await roleManager.CreateAsync(new IdentityRole("Doctor"));
+                    if (!roleResult.Succeeded)
+                    {
+                        var roleError = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                        throw new InvalidOperationException($"Role creation failed: {roleError}");
+                    }
+                }
+
+                // Add user to Doctor role
+                var roleAssignResult = await userManager.AddToRoleAsync(User, "Doctor");
+                if (!roleAssignResult.Succeeded)
+                {
+                    var roleError = string.Join(", ", roleAssignResult.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"Failed to assign Doctor role: {roleError}");
+                }
+
+                // Map DTO to entity
+                var Doctor = mapper.Map<CreateDoctorDTO, Doctor>(entity);
+                Doctor.UserId = User.Id;
+
+                // Handle image upload - set default if null
+                if (entity.Image != null && entity.Image.Length > 0)
+                {
+                    try
+                    {
+                        Doctor.ImageUrl = attachmentService.Upload(entity.Image, "Images");
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException($"Image upload failed: {ex.Message}", ex);
+                    }
+                }
+                else
+                {
+                    Doctor.ImageUrl = "default-doctor.png"; // Fallback image
+                }
+
+                // Handle available days
+                if (entity.AvaliableDays != null && entity.AvaliableDays.Count > 0)
+                {
+                    try
+                    {
+                        var dayNames = entity.AvaliableDays.Select(dayStr =>
+                        {
+                            if (int.TryParse(dayStr, out var day))
+                            {
+                                return ((AvaliableDays)day).ToString();
+                            }
+                            return dayStr;
+                        });
+
+                        Doctor.AvaliableDays = string.Join(",", dayNames);
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException($"Failed to process available days: {ex.Message}", ex);
+                    }
+                }
+
+                // Save to database
+                await unitOfWork.Repository<int, Doctor>().AddAsync(Doctor);
+                await unitOfWork.CompleteAsync();
             }
-            Doctor.UserId = User.Id;
-            if (!await roleManager.RoleExistsAsync("Doctor"))
+            catch (ArgumentException)
             {
-                await roleManager.CreateAsync(new IdentityRole("Doctor"));
+                throw;
             }
-            await userManager.AddToRoleAsync(User, "Doctor");
-            await unitOfWork.Repository<int, Doctor>().AddAsync(Doctor);
-            await unitOfWork.CompleteAsync();
-
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while creating doctor: {ex.Message}", ex);
+            }
         }
 
 
         public async Task UpdateAsync(EditDoctorDTO entity)
         {
-           
-            var user = await userManager.FindByIdAsync(entity.UserId!);
-            if (user == null) 
-                throw new Exception("User not found");
-
-            
-            user.UserName = entity.FullName;
-            user.Email = entity.FullName.Replace(" ", "") + "@gmail.com";
-
-            var result = await userManager.UpdateAsync(user);
-            if (!result.Succeeded)
+            if (entity == null)
             {
-                var error = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new InvalidOperationException($"User Update failed: {error}");
+                throw new ArgumentNullException(nameof(entity), "Doctor data cannot be null.");
             }
 
-            var DoctorDTO = mapper.Map<EditDoctorDTO, Doctor>(entity);
-            DoctorDTO.ImageUrl = attachmentService.Upload(entity.Image, "Images");
-            if (entity.AvaliableDays != null)
+            if (entity.Id <= 0)
             {
+                throw new ArgumentException("Valid doctor ID is required.", nameof(entity.Id));
+            }
 
-                var dayNames = entity.AvaliableDays.Select(dayStr =>
+            if (string.IsNullOrWhiteSpace(entity.UserId))
+            {
+                throw new ArgumentException("User ID is required.", nameof(entity.UserId));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.FullName))
+            {
+                throw new ArgumentException("Doctor full name is required.", nameof(entity.FullName));
+            }
+
+            try
+            {
+                // 1. Find and update user account
+                var user = await userManager.FindByIdAsync(entity.UserId);
+                if (user == null)
+                    throw new KeyNotFoundException("Associated user not found.");
+
+                user.UserName = entity.FullName.Replace(" ", "");
+                user.Email = entity.FullName.Replace(" ", "") + "@gmail.com";
+
+                var result = await userManager.UpdateAsync(user);
+                if (!result.Succeeded)
                 {
-                    var day = int.Parse(dayStr);
+                    var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"User update failed: {error}");
+                }
 
-                    return ((AvaliableDays)day).ToString();
-                });
-                DoctorDTO.AvaliableDays = string.Join(",", dayNames);
+                // 2. Map DTO to entity
+                var DoctorDTO = mapper.Map<EditDoctorDTO, Doctor>(entity);
 
+                // 3. Handle image upload with null check
+                if (entity.Image != null && entity.Image.Length > 0)
+                {
+                    try
+                    {
+                        DoctorDTO.ImageUrl = attachmentService.Upload(entity.Image, "Images");
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException($"Image upload failed: {ex.Message}", ex);
+                    }
+                }
+                // Note: If no new image provided, ImageUrl from mapping will be used (existing image)
+
+                // 4. Handle available days with safe parsing
+                if (entity.AvaliableDays != null && entity.AvaliableDays.Count > 0)
+                {
+                    try
+                    {
+                        var dayNames = entity.AvaliableDays.Select(dayStr =>
+                        {
+                            if (int.TryParse(dayStr, out var day))
+                            {
+                                return ((AvaliableDays)day).ToString();
+                            }
+                            return dayStr;
+                        });
+
+                        DoctorDTO.AvaliableDays = string.Join(",", dayNames);
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException($"Failed to process available days: {ex.Message}", ex);
+                    }
+                }
+
+                // 5. Update doctor record in database
+                unitOfWork.Repository<int, Doctor>().Update(DoctorDTO);
+                await unitOfWork.CompleteAsync();
             }
-            unitOfWork.Repository<int, Doctor>().Update(DoctorDTO);
-            await unitOfWork.CompleteAsync();
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"An unexpected error occurred while updating doctor: {ex.Message}", ex);
+            }
         }
 
         public async Task DeleteAsync(GetDoctorDetailsDTO entity)
         {
+            if (entity == null)
+            {
+                throw new ArgumentNullException(nameof(entity), "Doctor data cannot be null.");
+            }
+
+            if (entity.Id <= 0)
+            {
+                throw new ArgumentException("Valid doctor ID is required.", nameof(entity.Id));
+            }
+
             var DoctorDTO = mapper.Map<GetDoctorDetailsDTO, Doctor>(entity);
-            
-            
+
+            if (string.IsNullOrEmpty(DoctorDTO.UserId))
+            {
+                throw new ArgumentException("Doctor user ID is required for deletion.", nameof(DoctorDTO.UserId));
+            }
+
             unitOfWork.Repository<int, Doctor>().Delete(DoctorDTO);
-            var filepath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\files\\Images", entity.ImageUrl); 
-            attachmentService.Delete(filepath);
+
+            if (!string.IsNullOrEmpty(entity.ImageUrl))
+            {
+                var filepath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\files\\Images", entity.ImageUrl);
+                try
+                {
+                    attachmentService.Delete(filepath);
+                }
+                catch (Exception ex)
+                {
+                    // Log the error but don't fail the doctor deletion
+                    Console.WriteLine($"Warning: Failed to delete image file: {ex.Message}");
+                }
+            }
+
             if (!string.IsNullOrEmpty(DoctorDTO.UserId))
             {
                 var user = await userManager.FindByIdAsync(DoctorDTO.UserId);
@@ -168,8 +338,8 @@ namespace ClinicManagementSystem.BLL.Services
                     var result = await userManager.DeleteAsync(user);
                     if (!result.Succeeded)
                     {
-                       
-                        throw new Exception("Failed to delete the associated identity user account.");
+                        var error = string.Join(", ", result.Errors.Select(e => e.Description));
+                        throw new InvalidOperationException($"Failed to delete the associated identity user account: {error}");
                     }
                 }
             }

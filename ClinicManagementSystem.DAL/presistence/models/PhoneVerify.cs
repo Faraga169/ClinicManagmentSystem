@@ -6,31 +6,26 @@ using System.Text.RegularExpressions;
 
 namespace ClinicManagementSystem.DAL.presistence.models
 {
-   public class PhoneVerify:ValidationAttribute
+    public class PhoneVerify : ValidationAttribute
     {
-        
-
         protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
         {
-            
-                var regex = @"^(010|011|012|015)[0-9]{8}$";
-                bool isvalid=Regex.IsMatch((string)value!,regex);
-
-                if (isvalid)
-                {
-
-                    return ValidationResult.Success;
-                }
-
-                else {
-
-                    var error = "Phone Number must be start with 011 or 012 or 015 or 010 must be 11 characters";
-                    return new ValidationResult(error);
-                }
+            if (value == null)
+            {
+                return ValidationResult.Success;
             }
 
-           
-      
+            var regex = @"^(010|011|012|015)[0-9]{8}$";
+            bool isValid = Regex.IsMatch((string)value, regex);
+
+            if (isValid)
+            {
+                return ValidationResult.Success;
+            }
+
+            var error = "Phone Number must start with 011, 012, 015, or 010 and be 11 characters total";
+            return new ValidationResult(error);
         }
     }
+}
 

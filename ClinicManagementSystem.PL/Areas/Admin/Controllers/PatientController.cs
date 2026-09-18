@@ -61,42 +61,72 @@ namespace ClinicManagementSystem.PL.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreatePatientDTO PatientDTO)
         {
-
             try
             {
-                var existingUser = await patientService.GetAllAsync();
-
-                if (existingUser.Any(p=>p.PhoneNumber==PatientDTO.PhoneNumber))
+                if (!ModelState.IsValid)
                 {
-                    ModelState.AddModelError("", "This Patient PhoneNumber is Already exist in System");
+                    var errors = ModelState.Values.SelectMany(v => v.Errors);
+                    foreach (var error in errors)
+                    {
+                        _logger.LogWarning("Validation Error: {ErrorMessage}", error.ErrorMessage);
+                    }
                     return View(PatientDTO);
                 }
 
-                if (existingUser.Any(p => p.FullName == PatientDTO.FullName))
+                if (string.IsNullOrWhiteSpace(PatientDTO.FullName))
                 {
-                    ModelState.AddModelError("", "This Patient FullName is Already exist in System");
+                    ModelState.AddModelError(nameof(PatientDTO.FullName), "Patient full name is required");
                     return View(PatientDTO);
                 }
 
-                if (ModelState.IsValid)
+                if (string.IsNullOrWhiteSpace(PatientDTO.PhoneNumber))
                 {
-                    await patientService.AddAsync(PatientDTO);
-                    TempData["SuccessMessage"] = "Patient Created successfully!";
-                    return RedirectToAction("Index");
-
+                    ModelState.AddModelError(nameof(PatientDTO.PhoneNumber), "Phone number is required");
+                    return View(PatientDTO);
                 }
 
-                return View(PatientDTO);
+                var existingPatients = await patientService.GetAllAsync();
 
-            }
+                if (existingPatients.Any(p => p.PhoneNumber == PatientDTO.PhoneNumber))
+                {
+                    ModelState.AddModelError(nameof(PatientDTO.PhoneNumber), "This Patient PhoneNumber already exists in the system");
+                    return View(PatientDTO);
+                }
 
-            catch (Exception ex)
-            {
-                TempData["ErrorMessage"] = "An error occurred while Creating the Patient data. Please try again.";
-                _logger.LogError(ex, "An unexpected error occurred while  Creating the Patient data at {Time}", DateTime.UtcNow);
+                if (existingPatients.Any(p => p.FullName == PatientDTO.FullName))
+                {
+                    ModelState.AddModelError(nameof(PatientDTO.FullName), "This Patient FullName already exists in the system");
+                    return View(PatientDTO);
+                }
+
+                await patientService.AddAsync(PatientDTO);
+                TempData["SuccessMessage"] = "Patient created successfully!";
                 return RedirectToAction("Index");
             }
-
+            catch (ArgumentNullException ex)
+            {
+                TempData["ErrorMessage"] = $"Validation error: {ex.Message}";
+                _logger.LogError(ex, "Null argument error while creating patient");
+                return View(PatientDTO);
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = $"Invalid input: {ex.Message}";
+                _logger.LogError(ex, "Argument error while creating patient: {Message}", ex.Message);
+                return View(PatientDTO);
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = $"Operation failed: {ex.Message}";
+                _logger.LogError(ex, "Invalid operation while creating patient: {Message}", ex.Message);
+                return View(PatientDTO);
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"An error occurred while creating the patient. Details: {ex.Message}";
+                _logger.LogError(ex, "Unexpected error occurred while creating patient at {Time}. Error: {Message}", DateTime.UtcNow, ex.Message);
+                return View(PatientDTO);
+            }
         }
 
         [HttpGet]
@@ -129,34 +159,56 @@ namespace ClinicManagementSystem.PL.Areas.Admin.Controllers
         {
             try
             {
+                if (!ModelState.IsValid)
+                {
+                    var errors = ModelState.Values.SelectMany(v => v.Errors);
+                    foreach (var error in errors)
+                    {
+                        _logger.LogWarning("Validation Error: {ErrorMessage}", error.ErrorMessage);
+                    }
+                    return View(PatientDTO);
+                }
+
                 var existPatient = await patientService.GetEntityByIdAsync(PatientDTO.Id);
                 if (existPatient is null)
                 {
-
+                    TempData["ErrorMessage"] = "Patient not found.";
                     return NotFound();
                 }
 
-                var existingUser = await patientService.GetAllAsync();
-
-                
-                if (ModelState.IsValid)
-                {
-                    await patientService.UpdateAsync(PatientDTO);
-                    TempData["SuccessMessage"] = "Patient Edit successfully!";
-                    return RedirectToAction("Index");
-
-                }
-
-
-
+                await patientService.UpdateAsync(PatientDTO);
+                TempData["SuccessMessage"] = "Patient updated successfully!";
+                return RedirectToAction("Index");
+            }
+            catch (ArgumentNullException ex)
+            {
+                TempData["ErrorMessage"] = $"Validation error: {ex.Message}";
+                _logger.LogError(ex, "Null argument error while updating patient");
                 return View(PatientDTO);
             }
-
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = $"Invalid input: {ex.Message}";
+                _logger.LogError(ex, "Argument error while updating patient: {Message}", ex.Message);
+                return View(PatientDTO);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                TempData["ErrorMessage"] = $"Not found: {ex.Message}";
+                _logger.LogError(ex, "Resource not found while updating patient: {Message}", ex.Message);
+                return View(PatientDTO);
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = $"Operation failed: {ex.Message}";
+                _logger.LogError(ex, "Invalid operation while updating patient: {Message}", ex.Message);
+                return View(PatientDTO);
+            }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Something Went wrong while Editing Patient Please try again later!!";
-                _logger.LogError(ex, "An unexpected error occurred while Editing Patient data at {Time}", DateTime.UtcNow);
-                return RedirectToAction("Index");
+                TempData["ErrorMessage"] = $"An error occurred while updating the patient. Details: {ex.Message}";
+                _logger.LogError(ex, "Unexpected error occurred while updating patient at {Time}. Error: {Message}", DateTime.UtcNow, ex.Message);
+                return View(PatientDTO);
             }
         }
 
@@ -165,11 +217,16 @@ namespace ClinicManagementSystem.PL.Areas.Admin.Controllers
         {
             try
             {
+                if (id <= 0)
+                {
+                    TempData["ErrorMessage"] = "Invalid patient ID.";
+                    return RedirectToAction("Index");
+                }
 
                 var existPatient = await patientService.GetEntityByIdAsync(id);
                 if (existPatient is null)
                 {
-
+                    TempData["ErrorMessage"] = "Patient not found.";
                     return NotFound();
                 }
 
@@ -177,14 +234,30 @@ namespace ClinicManagementSystem.PL.Areas.Admin.Controllers
                 TempData["SuccessMessage"] = "Patient deleted successfully!";
                 return RedirectToAction("Index");
             }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = $"Invalid input: {ex.Message}";
+                _logger.LogError(ex, "Argument error while deleting patient: {Message}", ex.Message);
+                return RedirectToAction("Index");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                TempData["ErrorMessage"] = "Patient not found.";
+                _logger.LogError(ex, "Patient not found while attempting delete: {Message}", ex.Message);
+                return RedirectToAction("Index");
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = $"Cannot delete: {ex.Message}";
+                _logger.LogError(ex, "Cannot delete patient due to related data: {Message}", ex.Message);
+                return RedirectToAction("Index");
+            }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Cannot delete this Patient because they have scheduled appointments or related data.";
-                _logger.LogError(ex, "An unexpected error occurred while Deleting Patient data at {Time}", DateTime.UtcNow);
-                return RedirectToAction(nameof(Index));
+                TempData["ErrorMessage"] = "Cannot delete this patient because they have scheduled appointments or related data.";
+                _logger.LogError(ex, "Unexpected error while deleting patient at {Time}. Error: {Message}", DateTime.UtcNow, ex.Message);
+                return RedirectToAction("Index");
             }
-
-
         }
     }
 }

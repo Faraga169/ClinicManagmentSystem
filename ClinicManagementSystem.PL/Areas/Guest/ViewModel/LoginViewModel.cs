@@ -12,7 +12,7 @@ namespace ClinicManagementSystem.PL.Areas.Guest.ViewModel
 
         [DataType(DataType.Password)]
         [Required(ErrorMessage = "Password is Required")]
-        [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$", ErrorMessage = "Password must be at least 6 characters long and contain at least one letter, one number, and one special character.")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters long")]
         public string Password { get; set; } = null!;
 
         public bool RememberMe { get; set; }
